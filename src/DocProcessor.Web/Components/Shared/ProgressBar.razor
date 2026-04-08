@@ -1,0 +1,27 @@
+<div class="progress" style="height: 20px;">
+    <div class="progress-bar @GetBarClass()" role="progressbar"
+         style="width: @Percentage%"
+         aria-valuenow="@Percentage" aria-valuemin="0" aria-valuemax="100">
+        @Percentage%
+    </div>
+</div>
+
+@code {
+    [Parameter, EditorRequired]
+    public int Percentage { get; set; }
+
+    [Parameter]
+    public string CssClass { get; set; } = "";
+
+    private string GetBarClass()
+    {
+        var baseClass = Percentage switch
+        {
+            100 => "bg-success",
+            >= 60 => "bg-primary",
+            >= 30 => "bg-info",
+            _ => "bg-warning"
+        };
+        return string.IsNullOrEmpty(CssClass) ? baseClass : $"{baseClass} {CssClass}";
+    }
+}

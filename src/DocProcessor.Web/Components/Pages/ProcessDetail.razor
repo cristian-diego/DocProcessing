@@ -1,0 +1,506 @@
+@page "/process/{Id:guid}"
+@using DocProcessor.Shared.DTOs
+@using DocProcessor.Shared.Enums
+@using DocProcessor.Web.Services
+@inject ApiClient Api
+@inject ProcessHubClient HubClient
+@inject ToastService Toast
+@inject NavigationManager Navigation
+@rendermode InteractiveServer
+@implements IAsyncDisposable
+
+<PageTitle>Process @Id</PageTitle>
+
+@if (_loading)
+{
+    <div class="d-flex justify-content-center align-items-center" style="min-height: 400px;">
+        <div class="text-center">
+            <div class="spinner-border text-primary mb-3" style="width: 3rem; height: 3rem;" role="status">
+                <span class="visually-hidden">Loading...</span>
+            </div>
+            <p class="text-muted">Loading process details...</p>
+        </div>
+    </div>
+}
+else if (_connectionError)
+{
+    <div class="alert alert-warning d-flex align-items-center" role="alert">
+        <div class="flex-grow-1">
+            <strong>Connection Error:</strong> Unable to reach the API. Please check that the server is running.
+        </div>
+        <button class="btn btn-outline-warning btn-sm ms-3" @onclick="RetryLoadAsync">
+            Retry
+        </button>
+    </div>
+}
+else if (_process is null)
+{
+    <div class="alert alert-danger" role="alert">
+        Process not found.
+    </div>
+    <a href="/" class="btn btn-secondary">Back to Dashboard</a>
+}
+else
+{
+    <!-- Header -->
+    <div class="d-flex justify-content-between align-items-start mb-4">
+        <div>
+            <h2 class="mb-1">Process Detail</h2>
+            <code class="text-muted">@_process.ProcessId</code>
+        </div>
+        <StatusBadge Status="@_process.Status" />
+    </div>
+
+    <!-- Progress Section -->
+    <div class="card mb-4">
+        <div class="card-body">
+            <h5 class="card-title">Progress</h5>
+            <div class="progress mb-3" style="height: 30px;" role="progressbar"
+                 aria-valuenow="@GetPercentage()"
+                 aria-valuemin="0" aria-valuemax="100">
+                <div class="progress-bar progress-bar-striped @(IsActive() ? "progress-bar-animated" : "")"
+                     style="width: @(GetPercentage())%">
+                    @(GetPercentage())%
+                </div>
+            </div>
+            <div class="row text-muted">
+                <div class="col-md-4">
+                    <strong>Files:</strong>
+                    @(_process.Progress?.ProcessedFiles ?? 0) of @(_process.Progress?.TotalFiles ?? 0) processed
+                </div>
+                <div class="col-md-4">
+                    <strong>Started:</strong>
+                    @(_process.StartedAt?.ToString("yyyy-MM-dd HH:mm:ss") ?? "N/A")
+                </div>
+                <div class="col-md-4">
+                    <strong>Est. Completion:</strong>
+                    @(_process.EstimatedCompletion?.ToString("yyyy-MM-dd HH:mm:ss") ?? "N/A")
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Action Buttons -->
+    <div class="mb-4">
+        <button class="btn btn-danger me-2"
+                disabled="@(!CanStop())"
+                @onclick="StopAsync">
+            Stop
+        </button>
+        <button class="btn btn-warning me-2"
+                disabled="@(!CanPause())"
+                @onclick="PauseAsync">
+            Pause
+        </button>
+        <button class="btn btn-success me-2"
+                disabled="@(!CanResume())"
+                @onclick="ResumeAsync">
+            Resume
+        </button>
+        <a href="/" class="btn btn-secondary">Back to Dashboard</a>
+    </div>
+
+    <!-- Error Section -->
+    @if (_process.Status == ProcessStatus.FAILED && !string.IsNullOrEmpty(_process.ErrorMessage))
+    {
+        <div class="alert alert-danger mb-4" role="alert">
+            <h5 class="alert-heading">Process Failed</h5>
+            <p class="mb-0">@_process.ErrorMessage</p>
+        </div>
+    }
+
+    <!-- Results Section -->
+    @if (_results is not null)
+    {
+        <div class="card mb-4">
+            <div class="card-header">
+                <h5 class="mb-0">Results</h5>
+            </div>
+            <div class="card-body">
+                <!-- Statistics -->
+                <div class="row mb-4">
+                    <div class="col-md-4">
+                        <div class="card bg-light">
+                            <div class="card-body text-center">
+                                <h3 class="text-primary">@_results.TotalWords.ToString("N0")</h3>
+                                <small class="text-muted">Total Words</small>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <div class="card bg-light">
+                            <div class="card-body text-center">
+                                <h3 class="text-primary">@_results.TotalLines.ToString("N0")</h3>
+                                <small class="text-muted">Total Lines</small>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <div class="card bg-light">
+                            <div class="card-body text-center">
+                                <h3 class="text-primary">@_results.TotalCharacters.ToString("N0")</h3>
+                                <small class="text-muted">Total Characters</small>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Most Frequent Words -->
+                @if (_results.MostFrequentWords.Count > 0)
+                {
+                    <h6>Most Frequent Words</h6>
+                    <div class="mb-4">
+                        @foreach (var word in _results.MostFrequentWords)
+                        {
+                            <div class="d-flex align-items-center mb-1">
+                                <span class="me-2" style="min-width: 100px; text-align: right;">
+                                    <strong>@word.Word</strong>
+                                </span>
+                                <div class="flex-grow-1">
+                                    <div class="progress" style="height: 20px;">
+                                        <div class="progress-bar bg-info"
+                                             style="width: @(GetWordBarWidth(word.Count))%">
+                                            @word.Count
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        }
+                    </div>
+                }
+
+                <!-- AI Summary -->
+                @if (!string.IsNullOrEmpty(_results.Summary))
+                {
+                    <div class="card bg-light mb-4">
+                        <div class="card-body">
+                            <h6>AI Summary</h6>
+                            <p class="mb-0">@_results.Summary</p>
+                        </div>
+                    </div>
+                }
+
+                <!-- Files Processed -->
+                @if (_results.FilesProcessed.Count > 0)
+                {
+                    <h6>Files Processed</h6>
+                    <div class="accordion" id="filesAccordion">
+                        @for (var i = 0; i < _results.FilesProcessed.Count; i++)
+                        {
+                            var file = _results.FilesProcessed[i];
+                            var collapseId = $"file-{i}";
+                            <div class="accordion-item">
+                                <h2 class="accordion-header">
+                                    <button class="accordion-button collapsed" type="button"
+                                            data-bs-toggle="collapse"
+                                            data-bs-target="#@collapseId">
+                                        @file.FileName
+                                    </button>
+                                </h2>
+                                <div id="@collapseId" class="accordion-collapse collapse"
+                                     data-bs-parent="#filesAccordion">
+                                    <div class="accordion-body">
+                                        <div class="row">
+                                            <div class="col-4">
+                                                <strong>Words:</strong> @file.WordCount.ToString("N0")
+                                            </div>
+                                            <div class="col-4">
+                                                <strong>Lines:</strong> @file.LineCount.ToString("N0")
+                                            </div>
+                                            <div class="col-4">
+                                                <strong>Characters:</strong> @file.CharacterCount.ToString("N0")
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        }
+                    </div>
+                }
+            </div>
+        </div>
+    }
+
+    <!-- Activity Log -->
+    @if (_activityLog.Count > 0)
+    {
+        <div class="card mb-4">
+            <div class="card-header">
+                <h5 class="mb-0">Activity Log</h5>
+            </div>
+            <div class="card-body" style="max-height: 300px; overflow-y: auto;">
+                <ul class="list-unstyled mb-0">
+                    @foreach (var entry in _activityLog)
+                    {
+                        <li class="mb-2">
+                            <small class="text-muted me-2">@entry.Timestamp.ToString("HH:mm:ss")</small>
+                            <span>@entry.Message</span>
+                        </li>
+                    }
+                </ul>
+            </div>
+        </div>
+    }
+}
+
+@code {
+    [Parameter]
+    public Guid Id { get; set; }
+
+    private ProcessResponse? _process;
+    private ProcessResults? _results;
+    private bool _loading = true;
+    private bool _connectionError;
+    private int _maxWordCount;
+    private readonly List<ActivityLogEntry> _activityLog = [];
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadProcessAsync();
+        await ConnectToHubAsync();
+    }
+
+    private async Task LoadProcessAsync()
+    {
+        _loading = true;
+        _connectionError = false;
+
+        try
+        {
+            _process = await Api.GetProcessStatusAsync(Id);
+
+            if (_process is null)
+            {
+                _connectionError = true;
+            }
+            else
+            {
+                AddLogEntry($"Process loaded with status: {_process.Status}");
+
+                // Load results if available
+                if (_process.Status is ProcessStatus.COMPLETED)
+                {
+                    await LoadResultsAsync();
+                }
+                else if (_process.Results is not null)
+                {
+                    _results = _process.Results;
+                    ComputeMaxWordCount();
+                }
+            }
+        }
+        catch (HttpRequestException)
+        {
+            _connectionError = true;
+        }
+        finally
+        {
+            _loading = false;
+        }
+    }
+
+    private async Task LoadResultsAsync()
+    {
+        try
+        {
+            _results = await Api.GetProcessResultsAsync(Id);
+            ComputeMaxWordCount();
+        }
+        catch (HttpRequestException)
+        {
+            // Results endpoint may not be available yet
+            if (_process?.Results is not null)
+            {
+                _results = _process.Results;
+                ComputeMaxWordCount();
+            }
+        }
+    }
+
+    private void ComputeMaxWordCount()
+    {
+        _maxWordCount = _results?.MostFrequentWords.Count > 0
+            ? _results.MostFrequentWords.Max(w => w.Count)
+            : 1;
+    }
+
+    private int GetWordBarWidth(int count)
+    {
+        return _maxWordCount > 0 ? count * 100 / _maxWordCount : 0;
+    }
+
+    private int GetPercentage()
+    {
+        return _process?.Progress?.Percentage ?? 0;
+    }
+
+    private async Task ConnectToHubAsync()
+    {
+        try
+        {
+            HubClient.OnProcessStatusChanged += HandleStatusChanged;
+            HubClient.OnProcessProgressUpdated += HandleProgressUpdated;
+            await HubClient.StartAsync();
+            AddLogEntry("Connected to real-time updates");
+        }
+        catch (Exception)
+        {
+            AddLogEntry("Failed to connect to real-time updates");
+        }
+    }
+
+    private void HandleStatusChanged(Guid processId, string status)
+    {
+        if (processId != Id) return;
+
+        InvokeAsync(async () =>
+        {
+            if (Enum.TryParse<ProcessStatus>(status, true, out var parsedStatus))
+            {
+                if (_process is not null)
+                {
+                    _process = _process with { Status = parsedStatus };
+                }
+
+                AddLogEntry($"Status changed to: {parsedStatus}");
+
+                // Fetch results when completed
+                if (parsedStatus == ProcessStatus.COMPLETED)
+                {
+                    Toast.ShowSuccess("Process Completed", $"Process {Id.ToString()[..8]} has finished successfully.");
+                    await LoadResultsAsync();
+                }
+                else if (parsedStatus == ProcessStatus.FAILED)
+                {
+                    Toast.ShowError("Process Failed", $"Process {Id.ToString()[..8]} has failed.");
+                    // Refresh to get error message
+                    try
+                    {
+                        _process = await Api.GetProcessStatusAsync(Id);
+                    }
+                    catch (HttpRequestException)
+                    {
+                        // Ignore
+                    }
+                }
+
+                StateHasChanged();
+            }
+        });
+    }
+
+    private void HandleProgressUpdated(Guid processId, int percentage)
+    {
+        if (processId != Id) return;
+
+        InvokeAsync(async () =>
+        {
+            // Refresh process to get updated progress details
+            try
+            {
+                _process = await Api.GetProcessStatusAsync(Id);
+            }
+            catch (HttpRequestException)
+            {
+                // Fall back to just updating percentage
+                if (_process?.Progress is not null)
+                {
+                    _process = _process with
+                    {
+                        Progress = new ProgressInfo
+                        {
+                            ProcessedFiles = _process.Progress.ProcessedFiles,
+                            TotalFiles = _process.Progress.TotalFiles,
+                            Percentage = percentage
+                        }
+                    };
+                }
+            }
+
+            AddLogEntry($"Progress: {percentage}%");
+            StateHasChanged();
+        });
+    }
+
+    private async Task StopAsync()
+    {
+        var success = await Api.StopProcessAsync(Id);
+        if (success)
+        {
+            AddLogEntry("Stop command sent");
+            Toast.ShowInfo("Process", "Stop command sent.");
+        }
+        else
+        {
+            Toast.ShowError("Error", "Failed to stop process.");
+        }
+    }
+
+    private async Task PauseAsync()
+    {
+        var success = await Api.PauseProcessAsync(Id);
+        if (success)
+        {
+            AddLogEntry("Pause command sent");
+            Toast.ShowInfo("Process", "Pause command sent.");
+        }
+        else
+        {
+            Toast.ShowError("Error", "Failed to pause process.");
+        }
+    }
+
+    private async Task ResumeAsync()
+    {
+        var success = await Api.ResumeProcessAsync(Id);
+        if (success)
+        {
+            AddLogEntry("Resume command sent");
+            Toast.ShowInfo("Process", "Resume command sent.");
+        }
+        else
+        {
+            Toast.ShowError("Error", "Failed to resume process.");
+        }
+    }
+
+    private async Task RetryLoadAsync()
+    {
+        await LoadProcessAsync();
+        await ConnectToHubAsync();
+    }
+
+    private bool IsActive() =>
+        _process?.Status is ProcessStatus.RUNNING or ProcessStatus.PENDING;
+
+    private bool CanStop() =>
+        _process?.Status is ProcessStatus.RUNNING or ProcessStatus.PAUSED;
+
+    private bool CanPause() =>
+        _process?.Status is ProcessStatus.RUNNING;
+
+    private bool CanResume() =>
+        _process?.Status is ProcessStatus.PAUSED;
+
+    private void AddLogEntry(string message)
+    {
+        _activityLog.Add(new ActivityLogEntry(DateTime.Now, message));
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        HubClient.OnProcessStatusChanged -= HandleStatusChanged;
+        HubClient.OnProcessProgressUpdated -= HandleProgressUpdated;
+
+        try
+        {
+            await HubClient.StopAsync();
+        }
+        catch (Exception)
+        {
+            // Best-effort cleanup
+        }
+    }
+
+    private sealed record ActivityLogEntry(DateTime Timestamp, string Message);
+}

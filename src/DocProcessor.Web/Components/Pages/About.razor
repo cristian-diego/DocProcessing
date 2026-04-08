@@ -1,0 +1,80 @@
+@page "/about"
+
+<PageTitle>About - Doc Processor</PageTitle>
+
+<h2 class="mb-4">About</h2>
+
+<div class="card mb-4">
+    <div class="card-body">
+        <h5 class="card-title">Document Processing System</h5>
+        <p class="card-text">
+            A document processing system that analyzes text files, extracting statistics
+            such as word counts, line counts, character counts, and word frequency analysis.
+        </p>
+        <p class="card-text">
+            <strong>Features:</strong>
+        </p>
+        <ul>
+            <li>Upload and process multiple .txt files</li>
+            <li>Real-time progress tracking via SignalR</li>
+            <li>Pause, resume, and stop processing</li>
+            <li>View detailed analysis results</li>
+            <li>AI-powered document summarization</li>
+        </ul>
+    </div>
+</div>
+
+<div class="card mb-4">
+    <div class="card-body">
+        <h5 class="card-title">Tech Stack</h5>
+        <ul class="list-group list-group-flush">
+            <li class="list-group-item">
+                <strong>Frontend:</strong> Blazor Server (.NET 9) with Bootstrap 5
+            </li>
+            <li class="list-group-item">
+                <strong>Backend API:</strong> ASP.NET Core Minimal API
+            </li>
+            <li class="list-group-item">
+                <strong>Real-Time:</strong> SignalR for live progress updates
+            </li>
+            <li class="list-group-item">
+                <strong>Data:</strong> Entity Framework Core
+            </li>
+            <li class="list-group-item">
+                <strong>Shared Models:</strong> Common DTOs and enums library
+            </li>
+        </ul>
+    </div>
+</div>
+
+<div class="card mb-4">
+    <div class="card-body">
+        <h5 class="card-title">API Documentation</h5>
+        <p>
+            The REST API is documented using Swagger/OpenAPI.
+            When the API is running in development mode, you can explore the endpoints interactively.
+        </p>
+        <a href="/swagger" target="_blank" class="btn btn-outline-primary">
+            Open API Docs (Swagger)
+        </a>
+    </div>
+</div>
+
+<div class="card mb-4">
+    <div class="card-body">
+        <h5 class="card-title">AI Usage Declaration</h5>
+        <p>This project uses AI capabilities in the following ways:</p>
+        <ul>
+            <li>
+                <strong>Document Summarization:</strong> AI models generate
+                concise summaries of processed documents, providing quick insights into
+                document content.
+            </li>
+            <li>
+                <strong>Development Assistance:</strong> Parts of this codebase were developed
+                with AI assistance (Claude by Anthropic) for code generation, architecture
+                decisions, and documentation.
+            </li>
+        </ul>
+    </div>
+</div>

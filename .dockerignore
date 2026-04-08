@@ -1,0 +1,11 @@
+**/bin/
+**/obj/
+**/.vs/
+**/node_modules/
+*.db
+.git/
+.gitignore
+**/*.md
+**/logs/
+tests/
+scripts/

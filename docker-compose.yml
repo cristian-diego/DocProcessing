@@ -1,0 +1,67 @@
+services:
+  api:
+    build:
+      context: .
+      dockerfile: src/DocProcessor.Api/Dockerfile
+    ports:
+      - "5050:8080"
+    environment:
+      - ASPNETCORE_ENVIRONMENT=Production
+      - ConnectionStrings__DefaultConnection=Data Source=/data/docprocessing.db
+      - ProcessingOptions__DefaultFolder=/testdata
+      - OllamaOptions__Endpoint=http://ollama:11434
+      - UploadOptions__UploadPath=/uploads
+    volumes:
+      - db-data:/data
+      - upload-data:/uploads
+      - ./testdata:/testdata:ro
+    depends_on:
+      ollama:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8080/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 15s
+    networks:
+      - docprocessing
+
+  web:
+    build:
+      context: .
+      dockerfile: src/DocProcessor.Web/Dockerfile
+    ports:
+      - "5051:8080"
+    environment:
+      - ASPNETCORE_ENVIRONMENT=Production
+      - ApiBaseUrl=http://api:8080
+    depends_on:
+      api:
+        condition: service_healthy
+    networks:
+      - docprocessing
+
+  ollama:
+    image: ollama/ollama:latest
+    ports:
+      - "11434:11434"
+    volumes:
+      - ollama-data:/root/.ollama
+    healthcheck:
+      test: ["CMD-SHELL", "ollama list || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
+    networks:
+      - docprocessing
+
+networks:
+  docprocessing:
+    driver: bridge
+
+volumes:
+  db-data:
+  upload-data:
+  ollama-data:

@@ -1,0 +1,6 @@
+Data processing systems handle large volumes of information efficiently.
+Batch processing allows systems to process multiple records simultaneously.
+Real-time processing provides immediate results as data arrives.
+Stream processing combines benefits of batch and real-time approaches.
+Distributed processing leverages multiple machines for improved performance.
+Parallel processing uses multiple cores within a single machine.

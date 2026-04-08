@@ -1,0 +1,188 @@
+@page "/"
+@using DocProcessor.Shared.DTOs
+@using DocProcessor.Shared.Enums
+@using DocProcessor.Web.Services
+@inject ApiClient Api
+@inject ProcessHubClient HubClient
+@inject NavigationManager Navigation
+@implements IAsyncDisposable
+@rendermode InteractiveServer
+
+<PageTitle>Dashboard - Doc Processor</PageTitle>
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h2>Dashboard</h2>
+    <a href="/upload" class="btn btn-primary">
+        + New Process
+    </a>
+</div>
+
+@if (_loading)
+{
+    <div class="text-center py-5">
+        <div class="spinner-border text-primary" role="status">
+            <span class="visually-hidden">Loading...</span>
+        </div>
+    </div>
+}
+else if (_error is not null)
+{
+    <div class="alert alert-danger">@_error</div>
+}
+else if (_processes.Count == 0)
+{
+    <div class="text-center py-5">
+        <h4 class="text-muted">No processes yet</h4>
+        <p class="text-muted">Upload files to start a new document processing job.</p>
+        <a href="/upload" class="btn btn-outline-primary">Upload Files</a>
+    </div>
+}
+else
+{
+    <div class="table-responsive">
+        <table class="table table-hover align-middle">
+            <thead class="table-light">
+                <tr>
+                    <th>ID</th>
+                    <th>Status</th>
+                    <th>Progress</th>
+                    <th>Files</th>
+                    <th>Created</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var process in _processes)
+                {
+                    <tr style="cursor: pointer;" @onclick="() => NavigateToProcess(process.ProcessId)">
+                        <td>
+                            <code>@process.ProcessId.ToString()[..8]</code>
+                        </td>
+                        <td>
+                            <StatusBadge Status="@process.Status" />
+                        </td>
+                        <td style="min-width: 150px;">
+                            @if (process.Progress is not null)
+                            {
+                                <ProgressBar Percentage="@process.Progress.Percentage" />
+                            }
+                            else
+                            {
+                                <span class="text-muted">-</span>
+                            }
+                        </td>
+                        <td>
+                            @if (process.Progress is not null)
+                            {
+                                <span>@process.Progress.ProcessedFiles / @process.Progress.TotalFiles</span>
+                            }
+                            else
+                            {
+                                <span class="text-muted">-</span>
+                            }
+                        </td>
+                        <td>
+                            @if (process.StartedAt.HasValue)
+                            {
+                                @process.StartedAt.Value.ToString("g")
+                            }
+                            else
+                            {
+                                <span class="text-muted">-</span>
+                            }
+                        </td>
+                        <td>
+                            <button class="btn btn-sm btn-outline-primary"
+                                    @onclick="() => NavigateToProcess(process.ProcessId)"
+                                    @onclick:stopPropagation="true">
+                                View
+                            </button>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}
+
+@code {
+    private List<ProcessResponse> _processes = [];
+    private bool _loading = true;
+    private string? _error;
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            _processes = await Api.GetProcessListAsync();
+        }
+        catch (HttpRequestException ex)
+        {
+            _error = $"Failed to load processes: {ex.Message}";
+        }
+        finally
+        {
+            _loading = false;
+        }
+
+        try
+        {
+            HubClient.OnProcessStatusChanged += HandleStatusChanged;
+            HubClient.OnProcessProgressUpdated += HandleProgressUpdated;
+            await HubClient.StartAsync();
+        }
+        catch (Exception)
+        {
+            // SignalR connection is optional - page works without it
+        }
+    }
+
+    private void HandleStatusChanged(Guid processId, string status)
+    {
+        InvokeAsync(async () =>
+        {
+            var index = _processes.FindIndex(p => p.ProcessId == processId);
+            if (index >= 0)
+            {
+                // Refresh the full list to get updated data
+                try
+                {
+                    _processes = await Api.GetProcessListAsync();
+                    StateHasChanged();
+                }
+                catch (HttpRequestException)
+                {
+                    // Ignore refresh failures
+                }
+            }
+        });
+    }
+
+    private void HandleProgressUpdated(Guid processId, int percentage)
+    {
+        InvokeAsync(async () =>
+        {
+            try
+            {
+                _processes = await Api.GetProcessListAsync();
+                StateHasChanged();
+            }
+            catch (HttpRequestException)
+            {
+                // Ignore refresh failures
+            }
+        });
+    }
+
+    private void NavigateToProcess(Guid id)
+    {
+        Navigation.NavigateTo($"/process/{id}");
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        HubClient.OnProcessStatusChanged -= HandleStatusChanged;
+        HubClient.OnProcessProgressUpdated -= HandleProgressUpdated;
+        await HubClient.StopAsync();
+    }
+}

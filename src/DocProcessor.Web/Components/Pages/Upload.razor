@@ -1,0 +1,268 @@
+@page "/upload"
+@using DocProcessor.Shared.DTOs
+@using DocProcessor.Web.Services
+@inject ApiClient Api
+@inject NavigationManager Navigation
+@rendermode InteractiveServer
+
+<PageTitle>Upload Files - Doc Processor</PageTitle>
+
+<h2 class="mb-4">Upload Files</h2>
+
+@if (_uploadComplete && _uploadResults.Count > 0)
+{
+    <div class="alert alert-success">
+        <strong>Upload complete!</strong> @_uploadResults.Count(r => r.Success) file(s) uploaded successfully.
+    </div>
+
+    <div class="mb-3">
+        <h5>Uploaded Files</h5>
+        <ul class="list-group mb-3">
+            @foreach (var result in _uploadResults)
+            {
+                <li class="list-group-item d-flex justify-content-between align-items-center">
+                    <span>@result.FileName</span>
+                    @if (result.Success)
+                    {
+                        <span class="badge bg-success">Uploaded</span>
+                    }
+                    else
+                    {
+                        <span class="badge bg-danger" title="@result.Error">Failed</span>
+                    }
+                </li>
+            }
+        </ul>
+    </div>
+
+    <div class="d-flex gap-2">
+        <button class="btn btn-primary" @onclick="StartProcessing" disabled="@_starting">
+            @if (_starting)
+            {
+                <span class="spinner-border spinner-border-sm me-1" role="status"></span>
+            }
+            Start Processing
+        </button>
+        <button class="btn btn-outline-secondary" @onclick="Reset">Upload More</button>
+    </div>
+}
+else
+{
+    <div class="card">
+        <div class="card-body">
+            <div class="drop-zone @(_dragOver ? "drag-over" : "")"
+                 @ondragenter="HandleDragEnter"
+                 @ondragleave="HandleDragLeave"
+                 @ondragover:preventDefault="true">
+
+                <InputFile OnChange="OnFilesSelected" multiple
+                           accept=".txt"
+                           class="drop-zone-input" />
+
+                <div class="drop-zone-content text-center py-5">
+                    <div class="mb-3">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" fill="currentColor" class="text-muted" viewBox="0 0 16 16">
+                            <path d="M.5 9.9a.5.5 0 0 1 .5.1v1.5a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V10a.5.5 0 0 1 1 0v1.5a2 2 0 0 1-2 2H2a2 2 0 0 1-2-2V10a.5.5 0 0 1 .5-.1z"/>
+                            <path d="M7.646 1.146a.5.5 0 0 1 .708 0l3 3a.5.5 0 0 1-.708.708L8.5 2.707V11.5a.5.5 0 0 1-1 0V2.707L5.354 4.854a.5.5 0 1 1-.708-.708l3-3z"/>
+                        </svg>
+                    </div>
+                    <p class="text-muted mb-1">Drag and drop .txt files here or click to browse</p>
+                    <small class="text-muted">Max 10 MB per file</small>
+                </div>
+            </div>
+
+            @if (_validationErrors.Count > 0)
+            {
+                <div class="alert alert-danger mt-3">
+                    <ul class="mb-0">
+                        @foreach (var error in _validationErrors)
+                        {
+                            <li>@error</li>
+                        }
+                    </ul>
+                </div>
+            }
+
+            @if (_selectedFiles.Count > 0)
+            {
+                <h5 class="mt-4">Selected Files</h5>
+                <ul class="list-group mb-3">
+                    @foreach (var file in _selectedFiles)
+                    {
+                        <li class="list-group-item d-flex justify-content-between align-items-center">
+                            <span>@file.Name</span>
+                            <span class="badge bg-primary rounded-pill">@FormatFileSize(file.Size)</span>
+                        </li>
+                    }
+                </ul>
+
+                <button class="btn btn-primary" @onclick="UploadFiles" disabled="@_uploading">
+                    @if (_uploading)
+                    {
+                        <span class="spinner-border spinner-border-sm me-1" role="status"></span>
+                        <text>Uploading...</text>
+                    }
+                    else
+                    {
+                        <text>Upload @_selectedFiles.Count File(s)</text>
+                    }
+                </button>
+            }
+        </div>
+    </div>
+}
+
+@if (_error is not null)
+{
+    <div class="alert alert-danger mt-3">@_error</div>
+}
+
+<style>
+    .drop-zone {
+        position: relative;
+        border: 2px dashed #dee2e6;
+        border-radius: 0.5rem;
+        transition: all 0.2s ease;
+        background: #f8f9fa;
+    }
+
+    .drop-zone:hover,
+    .drop-zone.drag-over {
+        border-color: #0d6efd;
+        background: #e7f1ff;
+    }
+
+    .drop-zone-input {
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        opacity: 0;
+        cursor: pointer;
+    }
+
+    .drop-zone-content {
+        pointer-events: none;
+    }
+</style>
+
+@code {
+    private List<IBrowserFile> _selectedFiles = [];
+    private List<FileUploadResult> _uploadResults = [];
+    private List<string> _validationErrors = [];
+    private bool _uploading;
+    private bool _uploadComplete;
+    private bool _starting;
+    private bool _dragOver;
+    private string? _error;
+    private string? _uploadFolderPath;
+
+    private const long MaxFileSize = 10 * 1024 * 1024; // 10 MB
+
+    private void OnFilesSelected(InputFileChangeEventArgs e)
+    {
+        _validationErrors.Clear();
+        _selectedFiles.Clear();
+        _error = null;
+
+        foreach (var file in e.GetMultipleFiles(maximumFileCount: 100))
+        {
+            if (!file.Name.EndsWith(".txt", StringComparison.OrdinalIgnoreCase))
+            {
+                _validationErrors.Add($"'{file.Name}' is not a .txt file.");
+                continue;
+            }
+
+            if (file.Size > MaxFileSize)
+            {
+                _validationErrors.Add($"'{file.Name}' exceeds the 10 MB limit ({FormatFileSize(file.Size)}).");
+                continue;
+            }
+
+            _selectedFiles.Add(file);
+        }
+    }
+
+    private async Task UploadFiles()
+    {
+        if (_selectedFiles.Count == 0)
+        {
+            return;
+        }
+
+        _uploading = true;
+        _error = null;
+
+        try
+        {
+            _uploadResults = await Api.UploadFilesAsync(_selectedFiles);
+            _uploadComplete = true;
+
+            var successResult = _uploadResults.FirstOrDefault(r => r.Success);
+            if (successResult is not null)
+            {
+                _uploadFolderPath = Path.GetDirectoryName(successResult.SavedPath);
+            }
+        }
+        catch (Exception ex)
+        {
+            _error = $"Upload failed: {ex.Message}";
+        }
+        finally
+        {
+            _uploading = false;
+        }
+    }
+
+    private async Task StartProcessing()
+    {
+        _starting = true;
+        _error = null;
+
+        try
+        {
+            var request = new StartProcessRequest
+            {
+                FolderPath = _uploadFolderPath
+            };
+
+            var response = await Api.StartProcessAsync(request);
+            if (response is not null)
+            {
+                Navigation.NavigateTo($"/process/{response.ProcessId}");
+            }
+        }
+        catch (Exception ex)
+        {
+            _error = $"Failed to start processing: {ex.Message}";
+        }
+        finally
+        {
+            _starting = false;
+        }
+    }
+
+    private void Reset()
+    {
+        _selectedFiles.Clear();
+        _uploadResults.Clear();
+        _validationErrors.Clear();
+        _uploadComplete = false;
+        _error = null;
+        _uploadFolderPath = null;
+    }
+
+    private void HandleDragEnter() => _dragOver = true;
+    private void HandleDragLeave() => _dragOver = false;
+
+    private static string FormatFileSize(long bytes)
+    {
+        const long kb = 1024;
+        const long mb = 1024 * 1024;
+
+        if (bytes < kb) return $"{bytes} B";
+        if (bytes < mb) return $"{bytes / (double)kb:F1} KB";
+        return $"{bytes / (double)mb:F1} MB";
+    }
+}

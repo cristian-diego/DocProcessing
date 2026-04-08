@@ -1,0 +1,36 @@
+@using DocProcessor.Shared.DTOs
+@using DocProcessor.Shared.Enums
+
+<div class="card mb-3 process-card" @onclick="OnClick" style="cursor: pointer;">
+    <div class="card-body">
+        <div class="d-flex justify-content-between align-items-start mb-2">
+            <h6 class="card-title mb-0 text-truncate" title="@Process.ProcessId">
+                @Process.ProcessId.ToString()[..8]...
+            </h6>
+            <StatusBadge Status="@Process.Status" />
+        </div>
+
+        @if (Process.Progress is not null)
+        {
+            <ProgressBar Percentage="@Process.Progress.Percentage" />
+            <small class="text-muted mt-1 d-block">
+                @Process.Progress.ProcessedFiles / @Process.Progress.TotalFiles files
+            </small>
+        }
+
+        @if (Process.StartedAt.HasValue)
+        {
+            <small class="text-muted d-block mt-1">
+                Started: @Process.StartedAt.Value.ToString("g")
+            </small>
+        }
+    </div>
+</div>
+
+@code {
+    [Parameter, EditorRequired]
+    public ProcessResponse Process { get; set; } = default!;
+
+    [Parameter]
+    public EventCallback OnClick { get; set; }
+}

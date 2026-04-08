@@ -1,0 +1,82 @@
+Unicode Text Sample: A Multilingual and Special Character Collection
+
+This document contains various Unicode characters to test text processing capabilities across different scripts, symbols, and writing systems.
+
+=== European Languages with Diacritics ===
+
+French: L'education est l'arme la plus puissante qu'on puisse utiliser pour changer le monde. Les eleves etudient la litterature francaise avec enthousiasme et determination. La Revolution francaise a transforme la societe europeenne de maniere irreversible.
+
+German: Die Wissenschaft kennt keine Grenzen. Uberall auf der Welt arbeiten Forscher an Losungen fur die drangendsten Probleme unserer Zeit. Naturliche Schonheit findet man in den osterreichischen Alpen und den deutschen Waldern.
+
+Spanish: La vida es un viaje maravilloso lleno de oportunidades y desafios. Cada manana trae consigo la posibilidad de aprender algo nuevo y de crecer como persona. Los ninos juegan alegremente en el parque mientras los pajaros cantan hermosas melodias.
+
+Portuguese: A lingua portuguesa e falada por mais de 250 milhoes de pessoas ao redor do mundo. O Brasil, Portugal, Mocambique e Angola sao alguns dos paises onde o portugues e a lingua oficial. A literatura lusofona e rica e diversificada.
+
+Swedish: Det svenska spriket ar ett nordiskt sprak som talas av ungefar tio miljoner manniskor. Sverige ar kant for sin vackra natur, sina innovationer och sin hoga livskvalitet.
+
+Czech: Ceska republika je stit v srdci Evropy s bohatou historii a kulturou. Praha, hlavni mesto, je jednim z nejkrasnejsich mest na svete.
+
+Polish: Jezyk polski jest jednym z najbardziej skomplikowanych jezykow slowianskich. Polska kultura i tradycje sa gleboko zakorzenione w historii Europy Srodkowej.
+
+=== CJK Characters (Chinese, Japanese, Korean) ===
+
+Chinese (Simplified): 人工智能正在改变世界。机器学习和深度学习技术使计算机能够从数据中学习并做出决策。自然语言处理让机器能够理解和生成人类语言。中国的科技发展日新月异，在人工智能领域取得了重大突破。
+
+Chinese (Traditional): 科學技術是第一生產力。教育是國家發展的基礎，人才是社會進步的動力。台灣的半導體產業在全球供應鏈中佔據重要地位。
+
+Japanese: 日本語は世界で最も美しい言語の一つです。漢字、ひらがな、カタカナの三つの文字体系を使用します。東京は世界最大の都市圏であり、伝統と現代が共存する魅力的な都市です。桜の花は日本文化の象徴であり、毎年春になると人々は花見を楽しみます。
+
+Korean: 한국어는 세종대왕이 창제한 한글로 표기됩니다. 한글은 과학적이고 체계적인 문자 체계로 세계적으로 인정받고 있습니다. 대한민국은 기술 혁신과 문화 콘텐츠 수출로 세계적인 영향력을 가지고 있습니다.
+
+=== Arabic and Hebrew (Right-to-Left Scripts) ===
+
+Arabic: اللغة العربية هي واحدة من أقدم اللغات في العالم وأكثرها انتشارا. يتحدث بها أكثر من 400 مليون شخص حول العالم. الأدب العربي غني بالشعر والنثر والحكمة.
+
+Hebrew: השפה העברית היא שפה שמית עתיקה שהתחדשה כשפה מדוברת במאה העשרים. ישראל היא המדינה היחידה בעולם שבה עברית היא השפה הרשמית.
+
+=== Devanagari and Other South Asian Scripts ===
+
+Hindi: भारत एक विविधताओं से भरा देश है। यहाँ सैकड़ों भाषाएँ और संस्कृतियाँ एक साथ फलती-फूलती हैं। भारतीय दर्शन और आध्यात्मिकता ने पूरी दुनिया को प्रभावित किया है।
+
+Tamil: தமிழ் உலகின் மிகப் பழமையான மொழிகளில் ஒன்றாகும். தமிழ் இலக்கியம் இரண்டாயிரம் ஆண்டுகளுக்கும் மேலான பாரம்பரியத்தைக் கொண்டுள்ளது.
+
+=== Cyrillic Script ===
+
+Russian: Русский язык является одним из самых распространённых языков мира. Россия — крупнейшая страна мира по площади территории. Русская литература дала миру таких великих писателей, как Толстой, Достоевский и Чехов.
+
+Ukrainian: Україна — це країна з багатою історією та культурою. Українська мова належить до східнослов'янської групи мов. Київ, столиця України, є одним з найдавніших міст Європи.
+
+=== Greek Script ===
+
+Greek: Η ελληνική γλώσσα είναι μία από τις αρχαιότερες γλώσσες του κόσμου. Η αρχαία Ελλάδα είναι η κοιτίδα της δημοκρατίας, της φιλοσοφίας και των Ολυμπιακών Αγώνων.
+
+=== Thai Script ===
+
+Thai: ภาษาไทยเป็นภาษาที่มีวรรณยุกต์ห้าเสียง ประเทศไทยเป็นประเทศเดียวในเอเชียตะวันออกเฉียงใต้ที่ไม่เคยตกเป็นอาณานิคมของชาติตะวันตก
+
+=== Emoji and Symbols ===
+
+Mathematical: ∑ ∏ ∫ √ ∞ ≠ ≤ ≥ ± × ÷ ∂ ∇ ∈ ∉ ⊂ ⊃ ∪ ∩ ∅ π θ λ μ σ ω
+Arrows: ← → ↑ ↓ ↔ ⇐ ⇒ ⇑ ⇓ ⇔ ↗ ↘ ↙ ↖
+Currency: $ € £ ¥ ₹ ₽ ₿ ₩ ₫ ₴ ₸ ₺ ₦ ₵ ₡
+Emoji: 😀 😎 🎉 🚀 💻 📚 🌍 🔬 🧪 🏆 🎵 🎨 ❤️ 🌟 🦄 🐉 🌸 🍕 ☕ 🏔️
+Box Drawing: ┌─────────┐ │ Unicode │ └─────────┘
+Musical: ♩ ♪ ♫ ♬ 🎼 🎹 🎸 🎺 🎻 🥁
+Chess: ♔ ♕ ♖ ♗ ♘ ♙ ♚ ♛ ♜ ♝ ♞ ♟
+Zodiac: ♈ ♉ ♊ ♋ ♌ ♍ ♎ ♏ ♐ ♑ ♒ ♓
+
+=== Special Formatting Characters ===
+
+Zero-width characters: Here is a word with a zero-width space: test​word (between "test" and "word")
+En dash: 2020–2025
+Em dash: The answer — as expected — was correct
+Ellipsis: The story continues…
+Ligatures: ﬁnding, ﬂoating, ﬃce
+Superscript/Subscript: H₂O, E = mc², x³ + y³ = z³, CO₂
+Roman Numerals: Ⅰ Ⅱ Ⅲ Ⅳ Ⅴ Ⅵ Ⅶ Ⅷ Ⅸ Ⅹ Ⅺ Ⅻ
+
+=== Mixed Script Paragraph ===
+
+In today's globalized world, we encounter text in many scripts: English words mixed with 中文字符, Japanese 日本語, Korean 한국어, Arabic العربية, Hindi हिंदी, and Russian русский. A modern text processing system must handle all of these gracefully, along with mathematical notation like ∀x∈ℝ: x²≥0 and emoji like 🌍🤝🌏. The ability to process Unicode correctly is essential for any software that deals with international content, whether it is analyzing documents 📄, processing web pages 🌐, or managing databases 🗄️.
+
+This file serves as a comprehensive test case for Unicode text processing, ensuring that the document analysis system correctly handles character counting, word tokenization, and frequency analysis across multiple writing systems and special character categories. The total character count should include all visible characters regardless of their Unicode block or script, while word counting should appropriately handle the different word boundary conventions used in various writing systems.

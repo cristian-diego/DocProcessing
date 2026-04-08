@@ -1,0 +1,19 @@
+@using DocProcessor.Shared.Enums
+
+<span class="badge @GetBadgeClass()">@Status.ToString()</span>
+
+@code {
+    [Parameter, EditorRequired]
+    public ProcessStatus Status { get; set; }
+
+    private string GetBadgeClass() => Status switch
+    {
+        ProcessStatus.COMPLETED => "bg-success",
+        ProcessStatus.RUNNING => "bg-primary",
+        ProcessStatus.PAUSED => "bg-warning text-dark",
+        ProcessStatus.FAILED => "bg-danger",
+        ProcessStatus.STOPPED => "bg-secondary",
+        ProcessStatus.PENDING => "bg-secondary",
+        _ => "bg-secondary"
+    };
+}
