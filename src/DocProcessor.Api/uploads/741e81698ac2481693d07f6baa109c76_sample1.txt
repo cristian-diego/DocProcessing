@@ -1,5 +1,0 @@
-The quick brown fox jumps over the lazy dog.
-This is a sample text file for testing document processing.
-Words like fox and dog appear multiple times.
-The fox is quick and the dog is lazy.
-Processing documents is an important task in many applications.

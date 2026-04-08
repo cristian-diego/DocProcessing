@@ -41,3 +41,7 @@ Thumbs.db
 
 ## Test Results
 TestResults/
+uploads/
+*.db
+*.db-shm
+*.db-wal
